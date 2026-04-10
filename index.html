@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Control de Consumo de Agua</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+  :root {
+    --bg:#f0f4f8; --card:#fff; --blue:#1a4fa0; --green:#16a34a; --green-l:#dcfce7;
+    --red:#dc2626; --red-l:#fee2e2; --orange:#ea580c; --yellow:#fbbf24;
+    --gray:#6b7280; --border:#e5e7eb; --text:#111827;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);padding-bottom:110px}
+
+  .header{background:var(--blue);color:#fff;padding:20px 16px 16px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(26,79,160,.3)}
+  .header h1{font-size:1.2rem;font-weight:900}
+  .header p{font-size:.7rem;opacity:.72;margin-top:3px}
+
+  .year-section{margin:16px 12px 0}
+  .year-label{font-size:.68rem;font-weight:900;color:var(--blue);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  .year-label::after{content:'';flex:1;height:1.5px;background:var(--blue);opacity:.18;border-radius:1px}
+
+  .card{background:var(--card);border-radius:16px;padding:14px 14px 12px;margin-bottom:10px;box-shadow:0 1px 6px rgba(0,0,0,.08);position:relative}
+  .card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-right:28px}
+
+  .qbadge{font-size:.78rem;font-weight:800;padding:4px 12px;border-radius:20px}
+  .q1{background:#dcfce7;color:#15803d} .q2{background:#dbeafe;color:#1d4ed8}
+  .q3{background:#fef3c7;color:#b45309} .q4{background:#fce7f3;color:#be185d}
+
+  .fnum{font-size:.68rem;font-weight:700;color:var(--gray);background:var(--bg);padding:4px 10px;border-radius:20px}
+
+  .field{background:var(--bg);border-radius:10px;padding:9px 12px;margin-bottom:12px}
+  .field label{display:block;font-size:.6rem;font-weight:800;text-transform:uppercase;letter-spacing:.8px;color:var(--gray);margin-bottom:4px}
+  .field input{width:100%;font-family:'Nunito',sans-serif;font-size:1.1rem;font-weight:800;color:var(--text);background:transparent;border:none;outline:none;-webkit-appearance:none}
+  .field input::placeholder{color:#d1d5db;font-weight:600;font-size:.95rem}
+  .field input[type=number]::-webkit-inner-spin-button,
+  .field input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none}
+  .field.lectura label{color:var(--blue)} .field.lectura input{color:var(--blue)}
+
+  .results{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .chip{border-radius:10px;padding:8px 12px;text-align:center}
+  .chip .cl{font-size:.58rem;font-weight:800;text-transform:uppercase;letter-spacing:.7px;opacity:.7;margin-bottom:2px}
+  .chip .cv{font-size:1rem;font-weight:900}
+  .chip-consumo{background:var(--red-l);color:var(--red)}
+  .chip-acum{background:var(--green-l);color:var(--green)}
+  .chip-none{background:var(--bg);color:#c4c9d4}
+  .chip-none .cv{font-size:.85rem;font-weight:600}
+
+  .abar{margin-top:8px;background:linear-gradient(135deg,var(--blue),#0f2f6e);border-radius:10px;padding:9px 14px;display:flex;align-items:center;justify-content:space-between}
+  .abar .al{font-size:.6rem;font-weight:800;color:rgba(255,255,255,.65);text-transform:uppercase;letter-spacing:.8px}
+  .abar .av{font-size:1.1rem;font-weight:900;color:#fff}
+  .abar .as{font-size:.62rem;color:rgba(255,255,255,.55)}
+
+  .tramo-bar{background:#fef3c7;border-radius:10px;padding:8px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center}
+  .tramo-bar.warning{background:#fee2e2;border-left:4px solid var(--red)}
+  .tramo-bar .tramo-label{font-size:.7rem;font-weight:800;color:#92400e}
+  .tramo-bar.warning .tramo-label{color:var(--red)}
+  .tramo-bar .tramo-value{font-size:.9rem;font-weight:900;color:#92400e}
+  .tramo-bar.warning .tramo-value{color:var(--red)}
+
+  .del-btn{position:absolute;top:12px;right:12px;width:26px;height:26px;border-radius:50%;border:none;background:#f3f4f6;color:#9ca3af;font-size:.75rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .del-btn:active{background:var(--red-l);color:var(--red)}
+
+  .fab{position:fixed;bottom:24px;left:16px;right:16px;background:var(--blue);color:#fff;border:none;border-radius:16px;padding:18px;font-family:'Nunito',sans-serif;font-size:1rem;font-weight:900;cursor:pointer;box-shadow:0 6px 24px rgba(26,79,160,.45);z-index:200}
+  .fab:active{transform:scale(.98)}
+
+  .total-hist{background:#1e3a5f;margin:16px 12px 0;border-radius:16px;padding:12px 16px;color:white}
+  .total-hist .th-label{font-size:.7rem;opacity:.8}
+  .total-hist .th-value{font-size:1.4rem;font-weight:900}
+
+  .tref{margin:20px 12px 8px}
+  .tref-btn{width:100%;background:#fff;border:none;border-radius:12px;padding:13px 16px;font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:700;color:var(--blue);display:flex;justify-content:space-between;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.07)}
+  .tref-inner{display:none;background:#fff;border-radius:0 0 12px 12px;padding:0 16px 12px}
+  .tref-inner.open{display:block}
+  .tramo-line{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:.8rem}
+  .tramo-line:last-child{border:none}
+  .tramo-line b{color:var(--blue)} .tramo-line span{color:var(--gray);font-size:.72rem} .tramo-line em{font-style:normal;font-weight:800}
+
+  .empty{text-align:center;padding:70px 20px;color:var(--gray);font-size:.9rem;font-weight:600}
+  .empty .ico{font-size:3rem;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>💧 Control de Consumo de Agua</h1>
+  <p>Introduce la lectura del contador · Se calcula automáticamente</p>
+</div>
+
+<div id="app"></div>
+
+<div class="tref">
+  <button class="tref-btn" onclick="toggleT()">📊 Tarifas de referencia (Tramos) <span id="tarr">▼</span></button>
+  <div class="tref-inner" id="tarifas">
+    <div class="tramo-line"><b>Tramo A</b><span>0–50 m³/año</span><em>33,00 €</em></div>
+    <div class="tramo-line"><b>Tramo B</b><span>51–65 m³/año</span><em>35,00 €</em></div>
+    <div class="tramo-line"><b>Tramo C</b><span>66–90 m³/año</span><em>108,00 €</em></div>
+    <div class="tramo-line"><b>Tramo D</b><span>91–195 m³/año</span><em>111,00 €</em></div>
+    <div class="tramo-line"><b>Tramo E</b><span>más de 195 m³/año</span><em>226,00 €</em></div>
+  </div>
+</div>
+
+<button class="fab" onclick="addRow()">＋ Añadir trimestre</button>
+
+<script>
+// Datos iniciales (solo lectura contador)
+const PHOTO_DATA = [
+  { y:2021, q:4, lectura:'153' },
+  { y:2022, q:1, lectura:'163' },
+  { y:2022, q:2, lectura:'172' },
+  { y:2022, q:3, lectura:'180' },
+  { y:2022, q:4, lectura:'191' },
+  { y:2023, q:1, lectura:'200' },
+  { y:2023, q:2, lectura:'212' },
+  { y:2023, q:3, lectura:'225' },
+  { y:2023, q:4, lectura:'236' },
+  { y:2024, q:1, lectura:'248' },
+  { y:2024, q:2, lectura:'259' },
+  { y:2024, q:3, lectura:'272' },
+  { y:2024, q:4, lectura:'281' },
+  { y:2025, q:1, lectura:'292' },
+  { y:2025, q:2, lectura:'304' },
+  { y:2025, q:3, lectura:'315' },
+  { y:2025, q:4, lectura:'329' },
+  { y:2026, q:1, lectura:'341' },
+];
+
+let rows = [], nextId = 1;
+
+function load() {
+  try {
+    const s = localStorage.getItem('agua_v8');
+    if (s) { const d = JSON.parse(s); rows = d.rows; nextId = d.nextId; return; }
+  } catch(e){}
+  PHOTO_DATA.forEach(d => rows.push({ id: nextId++, y: d.y, q: d.q, lectura: d.lectura }));
+  save();
+}
+
+function save() {
+  localStorage.setItem('agua_v8', JSON.stringify({ rows, nextId }));
+}
+
+// Obtener la lectura anterior (la inmediatamente anterior en orden cronológico)
+function getPreviousReading(idx) {
+  for (let i = idx - 1; i >= 0; i--) {
+    const lectura = rows[i].lectura;
+    if (lectura && lectura !== '') return { val: parseFloat(lectura), row: rows[i] };
+  }
+  return null;
+}
+
+// Calcular consumo del trimestre (diferencia con lectura anterior)
+function calcConsumo(row, idx) {
+  const lecturaActual = row.lectura && row.lectura !== '' ? parseFloat(row.lectura) : null;
+  if (lecturaActual === null) return null;
+  
+  const prev = getPreviousReading(idx);
+  if (!prev) return null;
+  
+  const consumo = lecturaActual - prev.val;
+  if (consumo < 0) return 0;
+  return consumo;
+}
+
+// Acumulado anual: suma de consumos de ese año hasta la fila actual
+function calcAccumAnual(rowId) {
+  const idx = rows.findIndex(r => r.id === rowId);
+  if (idx === -1) return null;
+  const currentRow = rows[idx];
+  let total = 0;
+  for (let i = 0; i <= idx; i++) {
+    if (rows[i].y === currentRow.y) {
+      const cons = calcConsumo(rows[i], i);
+      if (cons !== null) total += cons;
+    }
+  }
+  return total;
+}
+
+// Total anual completo (para mostrar al final del año)
+function calcYearTotal(year) {
+  let total = 0;
+  rows.forEach((row, idx) => {
+    if (row.y === year) {
+      const cons = calcConsumo(row, idx);
+      if (cons !== null) total += cons;
+    }
+  });
+  return total;
+}
+
+// Total histórico (desde el primer registro hasta el último)
+function calcTotalHistorico() {
+  let total = 0;
+  rows.forEach((row, idx) => {
+    const cons = calcConsumo(row, idx);
+    if (cons !== null) total += cons;
+  });
+  return total;
+}
+
+// Determinar tramo según m³ anuales
+function getTramo(m3) {
+  if (m3 <= 50) return { name: 'A', color: '#16a34a', limit: 50 };
+  if (m3 <= 65) return { name: 'B', color: '#eab308', limit: 65 };
+  if (m3 <= 90) return { name: 'C', color: '#f97316', limit: 90 };
+  if (m3 <= 195) return { name: 'D', color: '#ef4444', limit: 195 };
+  return { name: 'E', color: '#991b1b', limit: Infinity };
+}
+
+// Siguiente año/trimestre
+function nextYearQ() {
+  if (!rows.length) return { y: 2026, q: 1 };
+  const last = rows[rows.length - 1];
+  if (last.q < 4) return { y: last.y, q: last.q + 1 };
+  return { y: last.y + 1, q: 1 };
+}
+
+function addRow() {
+  const { y, q } = nextYearQ();
+  rows.push({ id: nextId++, y, q, lectura: '' });
+  save();
+  render();
+}
+
+function del(id) {
+  if (!confirm('¿Eliminar este trimestre?')) return;
+  rows = rows.filter(x => x.id !== id);
+  save();
+  render();
+}
+
+// ACTUALIZACIÓN EN TIEMPO REAL SIN PERDER FOCO
+function updateValue(id, val) {
+  const row = rows.find(x => x.id === id);
+  if (row) {
+    row.lectura = val;
+    save();
+    // Actualizar solo los elementos de esta tarjeta sin re-renderizar todo
+    updateCardUI(id);
+  }
+}
+
+function updateCardUI(id) {
+  const idx = rows.findIndex(r => r.id === id);
+  if (idx === -1) return;
+  const row = rows[idx];
+  
+  // Calcular datos
+  const consumo = calcConsumo(row, idx);
+  const acumAnual = calcAccumAnual(id);
+  const yearTotal = calcYearTotal(row.y);
+  const tramoActual = getTramo(acumAnual !== null ? acumAnual : 0);
+  const isOverB = (acumAnual !== null && acumAnual > 65);
+  
+  // Actualizar consumo chip
+  const consumoDiv = document.getElementById(`consumo-${id}`);
+  if (consumoDiv) {
+    if (consumo !== null) {
+      consumoDiv.innerHTML = `<div class="cl">🚰 Consumo trimestre</div><div class="cv">${consumo} m³</div>`;
+      consumoDiv.className = "chip chip-consumo";
+    } else {
+      consumoDiv.innerHTML = `<div class="cl">🚰 Consumo trimestre</div><div class="cv">—</div>`;
+      consumoDiv.className = "chip chip-none";
+    }
+  }
+  
+  // Actualizar acumulado chip
+  const acumDiv = document.getElementById(`acum-${id}`);
+  if (acumDiv) {
+    if (acumAnual !== null) {
+      acumDiv.innerHTML = `<div class="cl">📆 Acum. año</div><div class="cv">${acumAnual} m³</div>`;
+      acumDiv.className = "chip chip-acum";
+    } else {
+      acumDiv.innerHTML = `<div class="cl">📆 Acum. año</div><div class="cv">—</div>`;
+      acumDiv.className = "chip chip-none";
+    }
+  }
+  
+  // Actualizar barra
+  const barDiv = document.getElementById(`bar-${id}`);
+  if (barDiv) {
+    barDiv.innerHTML = `
+      <div><div class="al">Total consumo ${row.y}</div><div class="as">${acumAnual !== null ? `${acumAnual} / ${yearTotal} m³ acumulados` : 'Sin datos'}</div></div>
+      <div class="av">${yearTotal} m³</div>
+    `;
+  }
+  
+  // Actualizar tramo
+  const tramoDiv = document.getElementById(`tramo-${id}`);
+  if (tramoDiv) {
+    tramoDiv.innerHTML = `
+      <span class="tramo-label">🏷️ Tramo actual (${row.y})</span>
+      <span class="tramo-value">${tramoActual.name} · ${acumAnual !== null ? acumAnual : 0} / ${tramoActual.limit} m³ ${isOverB ? '⚠️ Excede Tramo B (65 m³)' : ''}</span>
+    `;
+    tramoDiv.className = `tramo-bar ${isOverB ? 'warning' : ''}`;
+  }
+  
+  // Actualizar alerta
+  const alertDiv = document.getElementById(`alert-${id}`);
+  if (alertDiv) {
+    if (acumAnual !== null && acumAnual > 65 && acumAnual <= 90) {
+      alertDiv.innerHTML = `<span class="tramo-label">⚠️ ALERTA</span><span class="tramo-value">¡Has superado los 65 m³ anuales! Estás en Tramo ${tramoActual.name}</span>`;
+      alertDiv.style.display = "flex";
+      alertDiv.className = "tramo-bar warning";
+      alertDiv.style.background = "#fee2e2";
+      alertDiv.style.marginTop = "5px";
+    } else if (acumAnual !== null && acumAnual > 90) {
+      alertDiv.innerHTML = `<span class="tramo-label">🔴 EXCESO</span><span class="tramo-value">Consumo muy alto - Tramo ${tramoActual.name}</span>`;
+      alertDiv.style.display = "flex";
+      alertDiv.className = "tramo-bar warning";
+      alertDiv.style.background = "#fecaca";
+      alertDiv.style.marginTop = "5px";
+    } else {
+      alertDiv.style.display = "none";
+    }
+  }
+  
+  // Actualizar total histórico en el header
+  const totalHistSpan = document.getElementById('total-historico-val');
+  if (totalHistSpan) {
+    totalHistSpan.textContent = calcTotalHistorico();
+  }
+}
+
+function toggleT() {
+  const el = document.getElementById('tarifas');
+  el.classList.toggle('open');
+  document.getElementById('tarr').textContent = el.classList.contains('open') ? '▲' : '▼';
+}
+
+const QN = ['1er Trim.','2º Trim.','3er Trim.','4º Trim.'];
+const QC = ['q1','q2','q3','q4'];
+const QI = ['🌱','☀️','🍂','❄️'];
+
+function render() {
+  const app = document.getElementById('app');
+  if (!rows.length) {
+    app.innerHTML = `<div class="empty"><div class="ico">💧</div>Sin registros.<br>Pulsa el botón azul para empezar.</div>`;
+    return;
+  }
+
+  const years = [];
+  const byYear = {};
+  rows.forEach(row => {
+    if (!byYear[row.y]) { byYear[row.y] = []; years.push(row.y); }
+    byYear[row.y].push(row);
+  });
+
+  const totalHistorico = calcTotalHistorico();
+
+  let html = `<div class="total-hist"><div class="th-label">📊 Total histórico acumulado (desde el inicio)</div><div class="th-value" id="total-historico-val">${totalHistorico} m³</div></div>`;
+
+  years.forEach(year => {
+    const yearTotal = calcYearTotal(year);
+    
+    html += `<div class="year-section"><div class="year-label">📅 ${year}</div>`;
+
+    byYear[year].forEach(row => {
+      const idx = rows.findIndex(r => r.id === row.id);
+      const consumo = calcConsumo(row, idx);
+      const acumAnual = calcAccumAnual(row.id);
+      const tramoActual = getTramo(acumAnual !== null ? acumAnual : 0);
+      const isOverB = (acumAnual !== null && acumAnual > 65);
+      
+      const qIdx = row.q - 1;
+      
+      // Mostrar ayuda de lectura anterior
+      const prevReading = getPreviousReading(idx);
+      const ayudaPrev = prevReading ? `Anterior: ${prevReading.val} m³` : 'Primera lectura';
+      
+      // HTML de la tarjeta con IDs únicos para actualización individual
+      html += `
+      <div class="card" id="card-${row.id}">
+        <button class="del-btn" onclick="del(${row.id})">✕</button>
+        <div class="card-header">
+          <span class="qbadge ${QC[qIdx]}">${QI[qIdx]} ${QN[qIdx]}</span>
+          <span class="fnum">${ayudaPrev}</span>
+        </div>
+        <div class="field lectura">
+          <label>📟 Lectura Contador (m³)</label>
+          <input type="number" inputmode="decimal" placeholder="Ej: 249"
+            value="${row.lectura}"
+            oninput="updateValue(${row.id}, this.value)">
+        </div>
+        <div class="results">
+          <div class="chip ${consumo !== null ? 'chip-consumo' : 'chip-none'}" id="consumo-${row.id}">
+            <div class="cl">🚰 Consumo trimestre</div>
+            <div class="cv">${consumo !== null ? consumo + ' m³' : '—'}</div>
+          </div>
+          <div class="chip ${acumAnual !== null ? 'chip-acum' : 'chip-none'}" id="acum-${row.id}">
+            <div class="cl">📆 Acum. año</div>
+            <div class="cv">${acumAnual !== null ? acumAnual + ' m³' : '—'}</div>
+          </div>
+        </div>
+        <div class="abar" id="bar-${row.id}">
+          <div><div class="al">Total consumo ${year}</div><div class="as">${acumAnual !== null ? `${acumAnual} / ${yearTotal} m³ acumulados` : 'Sin datos'}</div></div>
+          <div class="av">${yearTotal} m³</div>
+        </div>
+        <div class="tramo-bar ${isOverB ? 'warning' : ''}" id="tramo-${row.id}">
+          <span class="tramo-label">🏷️ Tramo actual (${year})</span>
+          <span class="tramo-value">${tramoActual.name} · ${acumAnual !== null ? acumAnual : 0} / ${tramoActual.limit} m³ ${isOverB ? '⚠️ Excede Tramo B (65 m³)' : ''}</span>
+        </div>
+        <div id="alert-${row.id}" style="display: ${(acumAnual !== null && acumAnual > 65) ? 'flex' : 'none'};" class="tramo-bar warning">
+          ${(acumAnual !== null && acumAnual > 65 && acumAnual <= 90) ? 
+            '<span class="tramo-label">⚠️ ALERTA</span><span class="tramo-value">¡Has superado los 65 m³ anuales! Estás en Tramo ' + tramoActual.name + '</span>' : 
+            (acumAnual !== null && acumAnual > 90) ?
+            '<span class="tramo-label">🔴 EXCESO</span><span class="tramo-value">Consumo muy alto - Tramo ' + tramoActual.name + '</span>' : ''
+          }
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+  });
+
+  app.innerHTML = html;
+}
+
+load();
+render();
+</script>
+</body>
+</html>
